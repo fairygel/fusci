@@ -23,6 +23,7 @@ import {
     Query,
     requestPermissionsAsync,
 } from 'expo-media-library';
+import player from './src/lib/player';
 
 export default function App() {
     const [songs, setSongs] = useState([]);
@@ -46,6 +47,7 @@ export default function App() {
                         id: id++,
                         name: item.filename?.replace(/\.[^.]+$/, '') ?? '',
                         duration: item.duration,
+                        uri: item.id
                     };
                 }
             });
@@ -65,6 +67,12 @@ export default function App() {
         return `${pad(minutes)}:${pad(seconds)}`
     }
 
+    const replaceTrack = (trackId) => {
+        setCurrentlyPlaying(trackId);
+        player.replace(songs[trackId].uri);
+        player.play();
+    }
+    
     return (
         <View style={styles.container}>
             <StatusBar style="light" />
@@ -95,7 +103,7 @@ export default function App() {
                             styles.songContainer,
                             currentlyPlaying === song.id ? styles.playing : styles.notPlaying,
                         ]}
-                        onPress={() => setCurrentlyPlaying(song.id)}
+                        onPress={() => replaceTrack(song.id)}
                     >
                         <View style={styles.albumCover} />
                         <View style={styles.songInfo}>

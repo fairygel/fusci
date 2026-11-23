@@ -14,7 +14,8 @@
             "audio"
           ]
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "ios": {
       "supportsTablet": true,

@@ -27,7 +27,7 @@ import {
 export default function App() {
     const [songs, setSongs] = useState([]);
 
-    const [currentlyPlaying] = useState(-1);
+    const [currentlyPlaying, setCurrentlyPlaying] = useState(-1);
 
     const [isOnPause, setIsOnPause] = useState(true);
 
@@ -44,9 +44,8 @@ export default function App() {
                 {
                     return {
                         id: id++,
-                        name: item.filename,
-                        duration: '3:52',
-                        isPlaying: false,
+                        name: item.filename?.replace(/\.[^.]+$/, '') ?? '',
+                        duration: item.duration,
                     };
                 }
             });
@@ -56,6 +55,15 @@ export default function App() {
 
         selectFolder();
     };
+
+    const pad = (value) => String(value).padStart(2, '0');
+
+    const durationToString = (duration) => {
+        const seconds = Math.floor(duration / 1000) % 60;
+        const minutes = Math.floor(duration / 1000 / 60);
+
+        return `${pad(minutes)}:${pad(seconds)}`
+    }
 
     return (
         <View style={styles.container}>
@@ -82,21 +90,22 @@ export default function App() {
                 data={songs}
                 keyExtractor={(song) => song.id}
                 renderItem={({ item: song }) => (
-                    <View
+                    <Pressable
                         style={[
                             styles.songContainer,
-                            song.isPlaying ? styles.playing : styles.notPlaying,
+                            currentlyPlaying === song.id ? styles.playing : styles.notPlaying,
                         ]}
+                        onPress={() => setCurrentlyPlaying(song.id)}
                     >
                         <View style={styles.albumCover} />
                         <View style={styles.songInfo}>
                             <Text style={styles.songName}>{song.name}</Text>
                             <Text style={styles.songDuration}>
-                                {song.duration}
+                                {durationToString(song.duration)}
                             </Text>
                         </View>
                         <EllipsisVertical />
-                    </View>
+                    </Pressable>
                 )}
             />
 
@@ -106,7 +115,7 @@ export default function App() {
                     <View style={styles.songInfo}>
                         <Text style={styles.songName}>{songs[currentlyPlaying].name}</Text>
                         <Text style={styles.songDuration}>
-                            {songs[currentlyPlaying].duration}
+                            {durationToString(songs[currentlyPlaying].duration)}
                         </Text>
                     </View>
                     <View style={styles.songControl}>

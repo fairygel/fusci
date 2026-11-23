@@ -16,16 +16,46 @@ import {
     Play,
 } from 'lucide-react-native';
 import { useState } from 'react';
+import { Folder } from 'lucide-react-native';
+import {
+    AssetField,
+    MediaType,
+    Query,
+    requestPermissionsAsync,
+} from 'expo-media-library';
 
 export default function App() {
-    const [currentlyPlaying] = useState({
-        id: '2',
-        name: 'Midnight',
-        duration: '3:52',
-        isPlaying: true,
-    });
+    const [songs, setSongs] = useState([]);
+
+    const [currentlyPlaying] = useState(-1);
 
     const [isOnPause, setIsOnPause] = useState(true);
+
+    const addFolder = () => {
+        const selectFolder = async () => {
+            const { status } = await requestPermissionsAsync(false, ['audio']);
+
+            const list = await new Query()
+                .eq(AssetField.MEDIA_TYPE, MediaType.AUDIO)
+                .exeForMetadata();
+
+            let id = 0;
+            const songList = list.map((item) => {
+                {
+                    return {
+                        id: id++,
+                        name: item.filename,
+                        duration: '3:52',
+                        isPlaying: false,
+                    };
+                }
+            });
+
+            setSongs(songList);
+        };
+
+        selectFolder();
+    };
 
     return (
         <View style={styles.container}>
@@ -34,12 +64,17 @@ export default function App() {
                 <Text style={styles.playlistName}>All Songs</Text>
                 <Text style={styles.playlistInfo}>248 songs, 16h 42</Text>
             </View>
-            <View style={styles.searchContainer}>
-                <Search size={16} />
-                <TextInput
-                    style={styles.search}
-                    placeholder="Songs, Authors..."
-                />
+            <View style={styles.searchWrapper}>
+                <View style={styles.searchContainer}>
+                    <Search size={16} />
+                    <TextInput
+                        style={styles.search}
+                        placeholder="Songs, Authors..."
+                    />
+                </View>
+                <Pressable onPress={addFolder} style={styles.addFolderButton}>
+                    <Folder size={16}></Folder>
+                </Pressable>
             </View>
             <FlatList
                 style={styles.songList}
@@ -65,22 +100,24 @@ export default function App() {
                 )}
             />
 
-            <View style={[styles.currentlyPlayingContainer]}>
-                <View style={styles.albumCover} />
-                <View style={styles.songInfo}>
-                    <Text style={styles.songName}>{currentlyPlaying.name}</Text>
-                    <Text style={styles.songDuration}>
-                        {currentlyPlaying.duration}
-                    </Text>
+            {currentlyPlaying !== -1 &&
+                <View style={[styles.currentlyPlayingContainer]}>
+                    <View style={styles.albumCover} />
+                    <View style={styles.songInfo}>
+                        <Text style={styles.songName}>{songs[currentlyPlaying].name}</Text>
+                        <Text style={styles.songDuration}>
+                            {songs[currentlyPlaying].duration}
+                        </Text>
+                    </View>
+                    <View style={styles.songControl}>
+                        <SkipBack />
+                        <Pressable onPress={() => setIsOnPause(!isOnPause)}>
+                            {isOnPause ? <Pause /> : <Play />}
+                        </Pressable>
+                        <SkipForward />
+                    </View>
                 </View>
-                <View style={styles.songControl}>
-                    <SkipBack />
-                    <Pressable onPress={() => setIsOnPause(!isOnPause)}>
-                        {isOnPause ? <Pause /> : <Play />}
-                    </Pressable>
-                    <SkipForward />
-                </View>
-            </View>
+            }
         </View>
     );
 }
@@ -106,17 +143,31 @@ const styles = StyleSheet.create({
         color: 'darkgrey',
         fontSize: 14,
     },
+    searchWrapper: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginHorizontal: 16,
+        gap: 16,
+    },
     searchContainer: {
         backgroundColor: 'white',
         flexDirection: 'row',
-        marginHorizontal: 16,
         height: 42,
         borderRadius: 16,
         alignItems: 'center',
         paddingHorizontal: 8,
+        flex: 1,
     },
     search: {
         flex: 1,
+    },
+    addFolderButton: {
+        height: 42,
+        width: 42,
+        backgroundColor: 'white',
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     songList: {
         marginVertical: 24,

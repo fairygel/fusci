@@ -47,7 +47,7 @@ export default function App() {
                         id: id++,
                         name: item.filename?.replace(/\.[^.]+$/, '') ?? '',
                         duration: item.duration,
-                        uri: item.id
+                        uri: item.id,
                     };
                 }
             });
@@ -64,21 +64,35 @@ export default function App() {
         const seconds = Math.floor(duration / 1000) % 60;
         const minutes = Math.floor(duration / 1000 / 60);
 
-        return `${pad(minutes)}:${pad(seconds)}`
-    }
+        return `${pad(minutes)}:${pad(seconds)}`;
+    };
 
     const replaceTrack = (trackId) => {
         setCurrentlyPlaying(trackId);
         player.replace(songs[trackId].uri);
         player.play();
-    }
-    
+    };
+
+    const totalDuration = () => {
+        const totalDuration = songs.reduce(
+            (sum, song) => sum + (song.duration ?? 0),
+            0,
+        );
+
+        const hours = Math.floor(totalDuration / 1000 / 60 / 60);
+        const minutes = Math.floor(totalDuration / 1000 / 60);
+
+        return (hours !== 0 ? hours + 'h ' : '') + minutes + 'm';
+    };
+
     return (
         <View style={styles.container}>
             <StatusBar style="light" />
             <View style={styles.header}>
                 <Text style={styles.playlistName}>All Songs</Text>
-                <Text style={styles.playlistInfo}>248 songs, 16h 42</Text>
+                <Text style={styles.playlistInfo}>
+                    {songs.length} songs, {totalDuration()}
+                </Text>
             </View>
             <View style={styles.searchWrapper}>
                 <View style={styles.searchContainer}>
@@ -101,7 +115,9 @@ export default function App() {
                     <Pressable
                         style={[
                             styles.songContainer,
-                            currentlyPlaying === song.id ? styles.playing : styles.notPlaying,
+                            currentlyPlaying === song.id
+                                ? styles.playing
+                                : styles.notPlaying,
                         ]}
                         onPress={() => replaceTrack(song.id)}
                     >
@@ -117,11 +133,13 @@ export default function App() {
                 )}
             />
 
-            {currentlyPlaying !== -1 &&
+            {currentlyPlaying !== -1 && (
                 <View style={[styles.currentlyPlayingContainer]}>
                     <View style={styles.albumCover} />
                     <View style={styles.songInfo}>
-                        <Text style={styles.songName}>{songs[currentlyPlaying].name}</Text>
+                        <Text style={styles.songName}>
+                            {songs[currentlyPlaying].name}
+                        </Text>
                         <Text style={styles.songDuration}>
                             {durationToString(songs[currentlyPlaying].duration)}
                         </Text>
@@ -134,7 +152,7 @@ export default function App() {
                         <SkipForward />
                     </View>
                 </View>
-            }
+            )}
         </View>
     );
 }

@@ -24,13 +24,18 @@ import {
     requestPermissionsAsync,
 } from 'expo-media-library';
 import player from './src/lib/player';
+import { useAudioPlayerStatus } from 'expo-audio';
 
 export default function App() {
     const [songs, setSongs] = useState([]);
 
-    const [currentlyPlaying, setCurrentlyPlaying] = useState(-1);
+    const [currentSongId, setCurrentSongId] = useState(null);
 
-    const [isOnPause, setIsOnPause] = useState(true);
+    const playerStatus = useAudioPlayerStatus(player);
+
+    const currentSong = currentSongId
+        ? (songs.find((s) => s.id === currentSongId) ?? null)
+        : null;
 
     const addFolder = () => {
         const selectFolder = async () => {
@@ -40,11 +45,10 @@ export default function App() {
                 .eq(AssetField.MEDIA_TYPE, MediaType.AUDIO)
                 .exeForMetadata();
 
-            let id = 0;
             const songList = list.map((item) => {
                 {
                     return {
-                        id: id++,
+                        id: item.id,
                         name: item.filename?.replace(/\.[^.]+$/, '') ?? '',
                         duration: item.duration,
                         uri: item.id,
@@ -67,9 +71,10 @@ export default function App() {
         return `${pad(minutes)}:${pad(seconds)}`;
     };
 
-    const replaceTrack = (trackId) => {
-        setCurrentlyPlaying(trackId);
-        player.replace(songs[trackId].uri);
+    const replaceTrack = (song) => {
+        if (!song?.uri) return;
+        setCurrentSongId(song.id);
+        player.replace(song.uri);
         player.play();
     };
 
@@ -83,6 +88,34 @@ export default function App() {
         const minutes = Math.floor(totalDuration / 1000 / 60);
 
         return (hours !== 0 ? hours + 'h ' : '') + minutes + 'm';
+    };
+
+    const onPauseHandle = () => {
+        player.pause();
+    };
+
+    const onPlayHandle = () => {
+        player.play();
+    };
+
+    const stopPlaying = () => {
+        player.pause();
+        setCurrentSongId(null);
+    };
+
+    const onNextHandle = () => {
+        const idx = songs.findIndex((song) => song.id === currentSongId);
+        if (idx === -1 || idx === songs.length - 1) {
+            stopPlaying();
+        } else {
+            replaceTrack(songs[idx + 1]);
+        }
+    };
+
+    const onPrevHandle = () => {
+        const idx = songs.findIndex((song) => song.id === currentSongId);
+        if (idx <= 0) return;
+        replaceTrack(songs[idx - 1]);
     };
 
     return (
@@ -115,11 +148,11 @@ export default function App() {
                     <Pressable
                         style={[
                             styles.songContainer,
-                            currentlyPlaying === song.id
+                            currentSongId === song.id
                                 ? styles.playing
                                 : styles.notPlaying,
                         ]}
-                        onPress={() => replaceTrack(song.id)}
+                        onPress={() => replaceTrack(song)}
                     >
                         <View style={styles.albumCover} />
                         <View style={styles.songInfo}>
@@ -133,23 +166,31 @@ export default function App() {
                 )}
             />
 
-            {currentlyPlaying !== -1 && (
+            {currentSong && (
                 <View style={[styles.currentlyPlayingContainer]}>
                     <View style={styles.albumCover} />
                     <View style={styles.songInfo}>
-                        <Text style={styles.songName}>
-                            {songs[currentlyPlaying].name}
-                        </Text>
+                        <Text style={styles.songName}>{currentSong.name}</Text>
                         <Text style={styles.songDuration}>
-                            {durationToString(songs[currentlyPlaying].duration)}
+                            {durationToString(currentSong.duration)}
                         </Text>
                     </View>
                     <View style={styles.songControl}>
-                        <SkipBack />
-                        <Pressable onPress={() => setIsOnPause(!isOnPause)}>
-                            {isOnPause ? <Pause /> : <Play />}
+                        <Pressable onPress={onPrevHandle}>
+                            <SkipBack />
                         </Pressable>
-                        <SkipForward />
+                        {playerStatus.playing ? (
+                            <Pressable onPress={onPauseHandle}>
+                                <Pause />
+                            </Pressable>
+                        ) : (
+                            <Pressable onPress={onPlayHandle}>
+                                <Play />
+                            </Pressable>
+                        )}
+                        <Pressable onPress={onNextHandle}>
+                            <SkipForward />
+                        </Pressable>
                     </View>
                 </View>
             )}

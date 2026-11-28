@@ -28,7 +28,7 @@ import {
     setAudioModeAsync,
     useAudioPlaylistStatus,
 } from 'expo-audio';
-import playlist from './src/lib/playlist';
+import playlist from '../lib/playlist';
 
 export default function App() {
     const playlistStatus = useAudioPlaylistStatus(playlist);
@@ -170,7 +170,6 @@ export default function App() {
 
     return (
         <View style={styles.container}>
-            <StatusBar style="light" />
             <View style={styles.header}>
                 <Text style={styles.playlistName}>All Songs</Text>
                 <Text style={styles.playlistInfo}>

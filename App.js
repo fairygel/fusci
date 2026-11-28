@@ -26,13 +26,21 @@ import player from './src/lib/player';
 import { useAudioPlayerStatus } from 'expo-audio';
 
 export default function App() {
+    const playerStatus = useAudioPlayerStatus(player);
+
     const [songs, setSongs] = useState([]);
+
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const q = searchQuery.trim().toLowerCase();
+
+    const visibleSongs = q
+        ? songs.filter((s) => s.name.toLowerCase().includes(q))
+        : songs;
 
     const [isLoading, setIsLoading] = useState(true);
 
     const [currentSongId, setCurrentSongId] = useState(null);
-
-    const playerStatus = useAudioPlayerStatus(player);
 
     const currentSong = currentSongId
         ? (songs.find((s) => s.id === currentSongId) ?? null)
@@ -139,6 +147,8 @@ export default function App() {
                 <View style={styles.searchContainer}>
                     <Search size={16} />
                     <TextInput
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
                         style={styles.search}
                         placeholder="Songs, Authors..."
                     />
@@ -156,7 +166,7 @@ export default function App() {
             <FlatList
                 style={styles.songList}
                 contentContainerStyle={styles.songListContent}
-                data={songs}
+                data={visibleSongs}
                 keyExtractor={(song) => song.id}
                 renderItem={({ item: song }) => (
                     <Pressable

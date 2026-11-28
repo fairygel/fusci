@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import {
     FlatList,
+    Platform,
     StyleSheet,
     Text,
     TextInput,
@@ -22,11 +23,15 @@ import {
     Query,
     requestPermissionsAsync,
 } from 'expo-media-library';
-import player from './src/lib/player';
-import { useAudioPlayerStatus } from 'expo-audio';
+import {
+    requestNotificationPermissionsAsync,
+    setAudioModeAsync,
+    useAudioPlaylistStatus,
+} from 'expo-audio';
+import playlist from './src/lib/playlist';
 
 export default function App() {
-    const playerStatus = useAudioPlayerStatus(player);
+    const playlistStatus = useAudioPlaylistStatus(playlist);
 
     const [songs, setSongs] = useState([]);
 
@@ -40,11 +45,12 @@ export default function App() {
 
     const [isLoading, setIsLoading] = useState(true);
 
-    const [currentSongId, setCurrentSongId] = useState(null);
+    const currentSong =
+        playlistStatus.trackCount > 0
+            ? (songs[playlistStatus.currentIndex] ?? null)
+            : null;
 
-    const currentSong = currentSongId
-        ? (songs.find((s) => s.id === currentSongId) ?? null)
-        : null;
+    const [isPlayingStarted, setIsPlayingStarted] = useState(false);
 
     useEffect(() => {
         const loadSongs = async () => {
@@ -54,6 +60,10 @@ export default function App() {
             if (status !== 'granted' && status !== 'limited') {
                 setIsLoading(false);
                 return;
+            }
+
+            if (Platform.OS === 'android') {
+                await requestNotificationPermissionsAsync();
             }
 
             const list = await new Query()
@@ -72,6 +82,11 @@ export default function App() {
             });
 
             setSongs(songList);
+            await setAudioModeAsync({
+                playsInSilentMode: true,
+                shouldPlayInBackground: true,
+                interruptionMode: 'doNotMix',
+            });
             setIsLoading(false);
         };
 
@@ -87,11 +102,32 @@ export default function App() {
         return `${pad(minutes)}:${pad(seconds)}`;
     };
 
+    const lockScreenMetadata = (song) => ({
+        title: song.name,
+        albumTitle: 'All Songs',
+    });
+
+    const activateLockScreen = (song) => {
+        playlist.setActiveForLockScreen(true, lockScreenMetadata(song), {
+            showNextTrack: true,
+            showPreviousTrack: true,
+        });
+    };
+
     const replaceTrack = (song) => {
         if (!song?.uri) return;
-        setCurrentSongId(song.id);
-        player.replace(song.uri);
-        player.play();
+
+        if (playlist.trackCount === 0) {
+            songs.forEach((s) => playlist.add({ uri: s.uri, name: s.name }));
+        }
+
+        const idx = songs.findIndex((s) => s.id === song.id);
+        if (idx === -1) return;
+
+        playlist.skipTo(idx);
+        activateLockScreen(song);
+        playlist.play();
+        setIsPlayingStarted(true);
     };
 
     const totalDuration = () => {
@@ -107,32 +143,30 @@ export default function App() {
     };
 
     const onPauseHandle = () => {
-        player.pause();
+        playlist.pause();
     };
 
     const onPlayHandle = () => {
-        player.play();
-    };
-
-    const stopPlaying = () => {
-        player.pause();
-        setCurrentSongId(null);
+        if (currentSong) {
+            activateLockScreen(currentSong);
+        }
+        playlist.play();
+        setIsPlayingStarted(true);
     };
 
     const onNextHandle = () => {
-        const idx = songs.findIndex((song) => song.id === currentSongId);
-        if (idx === -1 || idx === songs.length - 1) {
-            stopPlaying();
-        } else {
-            replaceTrack(songs[idx + 1]);
-        }
+        playlist.next();
     };
 
     const onPrevHandle = () => {
-        const idx = songs.findIndex((song) => song.id === currentSongId);
-        if (idx <= 0) return;
-        replaceTrack(songs[idx - 1]);
+        playlist.previous();
     };
+
+    useEffect(() => {
+        if (!isPlayingStarted || !currentSong) return;
+
+        playlist.updateLockScreenMetadata(lockScreenMetadata(currentSong));
+    }, [playlistStatus.currentIndex, isPlayingStarted]);
 
     return (
         <View style={styles.container}>
@@ -172,7 +206,7 @@ export default function App() {
                     <Pressable
                         style={[
                             styles.songContainer,
-                            currentSongId === song.id
+                            currentSong?.id === song.id
                                 ? styles.playing
                                 : styles.notPlaying,
                         ]}
@@ -190,7 +224,7 @@ export default function App() {
                 )}
             />
 
-            {currentSong && (
+            {currentSong && isPlayingStarted && (
                 <View style={[styles.currentlyPlayingContainer]}>
                     <View style={styles.albumCover} />
                     <View style={styles.songInfo}>
@@ -203,7 +237,7 @@ export default function App() {
                         <Pressable onPress={onPrevHandle}>
                             <SkipBack />
                         </Pressable>
-                        {playerStatus.playing ? (
+                        {playlistStatus.playing ? (
                             <Pressable onPress={onPauseHandle}>
                                 <Pause />
                             </Pressable>
@@ -260,14 +294,6 @@ const styles = StyleSheet.create({
     },
     search: {
         flex: 1,
-    },
-    addFolderButton: {
-        height: 42,
-        width: 42,
-        backgroundColor: 'white',
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
     },
     songList: {
         marginVertical: 24,

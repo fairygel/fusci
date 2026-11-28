@@ -15,8 +15,7 @@ import {
     Pause,
     Play,
 } from 'lucide-react-native';
-import { useState } from 'react';
-import { Folder } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import {
     AssetField,
     MediaType,
@@ -29,6 +28,8 @@ import { useAudioPlayerStatus } from 'expo-audio';
 export default function App() {
     const [songs, setSongs] = useState([]);
 
+    const [isLoading, setIsLoading] = useState(true);
+
     const [currentSongId, setCurrentSongId] = useState(null);
 
     const playerStatus = useAudioPlayerStatus(player);
@@ -37,9 +38,15 @@ export default function App() {
         ? (songs.find((s) => s.id === currentSongId) ?? null)
         : null;
 
-    const addFolder = () => {
-        const selectFolder = async () => {
+    useEffect(() => {
+        const loadSongs = async () => {
+            setIsLoading(true);
             const { status } = await requestPermissionsAsync(false, ['audio']);
+
+            if (status !== 'granted' && status !== 'limited') {
+                setIsLoading(false);
+                return;
+            }
 
             const list = await new Query()
                 .eq(AssetField.MEDIA_TYPE, MediaType.AUDIO)
@@ -57,10 +64,11 @@ export default function App() {
             });
 
             setSongs(songList);
+            setIsLoading(false);
         };
 
-        selectFolder();
-    };
+        loadSongs();
+    }, []);
 
     const pad = (value) => String(value).padStart(2, '0');
 
@@ -135,10 +143,16 @@ export default function App() {
                         placeholder="Songs, Authors..."
                     />
                 </View>
-                <Pressable onPress={addFolder} style={styles.addFolderButton}>
-                    <Folder size={16}></Folder>
-                </Pressable>
             </View>
+            {isLoading ? (
+                <View style={styles.emptyState}>
+                    <Text style={styles.emptyStateText}>Loading...</Text>
+                </View>
+            ) : songs.length === 0 ? (
+                <View style={styles.emptyState}>
+                    <Text style={styles.emptyStateText}>No songs found</Text>
+                </View>
+            ) : null}
             <FlatList
                 style={styles.songList}
                 contentContainerStyle={styles.songListContent}
@@ -250,6 +264,16 @@ const styles = StyleSheet.create({
         marginHorizontal: 16,
         alignSelf: 'stretch',
         flex: 1,
+    },
+    emptyState: {
+        alignSelf: 'stretch',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+    },
+    emptyStateText: {
+        color: 'darkgrey',
+        fontSize: 14,
     },
     songListContent: {
         gap: 8,

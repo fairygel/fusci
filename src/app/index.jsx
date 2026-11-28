@@ -1,4 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
 import {
     FlatList,
     Platform,
@@ -29,6 +28,7 @@ import {
     useAudioPlaylistStatus,
 } from 'expo-audio';
 import playlist from '../lib/playlist';
+import { router } from 'expo-router';
 
 export default function App() {
     const playlistStatus = useAudioPlaylistStatus(playlist);
@@ -224,7 +224,7 @@ export default function App() {
             />
 
             {currentSong && isPlayingStarted && (
-                <View style={[styles.currentlyPlayingContainer]}>
+                <Pressable onPress={() => router.push('/player')} style={[styles.currentlyPlayingContainer]}>
                     <View style={styles.albumCover} />
                     <View style={styles.songInfo}>
                         <Text style={styles.songName}>{currentSong.name}</Text>
@@ -249,7 +249,7 @@ export default function App() {
                             <SkipForward />
                         </Pressable>
                     </View>
-                </View>
+                </Pressable>
             )}
         </View>
     );

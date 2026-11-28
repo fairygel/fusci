@@ -4,6 +4,8 @@ import { Pause } from 'lucide-react-native';
 import { SkipBack } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 
+const thumbImage = require('../../assets/slider-thumb.png');
+
 export default function Player() {
     return (
         <View style={styles.container}>
@@ -20,14 +22,13 @@ export default function Player() {
                 style={{ width: '100%', paddingHorizontal: 24, marginTop: 16 }}
             >
                 <Slider
-                    style={{transform: [{scaleY: 4}]}}
+                    style={{ transform: [{ scaleY: 3 }] }}
                     minimumValue={0}
                     maximumValue={100}
                     value={56}
-                    thumbTintColor="#fff"
+                    thumbImage={thumbImage}
                     minimumTrackTintColor="#fff"
                     maximumTrackTintColor="darkgrey"
-                    thumbSize={4}
                 />
             </View>
 

@@ -2,20 +2,72 @@ import Slider from '@react-native-community/slider';
 import { SkipForward } from 'lucide-react-native';
 import { Pause } from 'lucide-react-native';
 import { SkipBack } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Play } from 'lucide-react-native';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
+import { useAudioPlaylistStatus } from 'expo-audio';
+import playlist from '../lib/playlist';
 
 const thumbImage = require('../../assets/slider-thumb.png');
 
 export default function Player() {
+    const playlistStatus = useAudioPlaylistStatus(playlist);
+
+    const currentSong =
+        playlistStatus.trackCount > 0
+            ? (playlist.sources[playlistStatus.currentIndex] ?? null)
+            : null;
+
+    const lockScreenMetadata = (song) => ({
+        title: song.name,
+        albumTitle: 'All Songs',
+    });
+
+    const activateLockScreen = (song) => {
+        playlist.setActiveForLockScreen(true, lockScreenMetadata(song), {
+            showNextTrack: true,
+            showPreviousTrack: true,
+        });
+    };
+
+    const onPauseHandle = () => {
+        playlist.pause();
+    };
+
+    const onPlayHandle = () => {
+        if (currentSong) {
+            activateLockScreen(currentSong);
+        }
+        playlist.play();
+    };
+
+    const onNextHandle = () => {
+        playlist.next();
+    };
+
+    const onPrevHandle = () => {
+        playlist.previous();
+    };
+
+    const pad = (value) => String(value).padStart(2, '0');
+
+    const durationToString = (duration) => {
+        const seconds = Math.floor(duration / 1000) % 60;
+        const minutes = Math.floor(duration / 1000 / 60);
+
+        return `${pad(minutes)}:${pad(seconds)}`;
+    };
+
     return (
         <View style={styles.container}>
             <View style={styles.cover} />
 
             <View style={styles.songInfo}>
                 <Text style={styles.songName}>
-                    The best song even i listened before
+                    {currentSong?.name ?? 'Nothing playing'}
                 </Text>
-                <Text style={styles.songDuration}>03:24</Text>
+                <Text style={styles.songDuration}>
+                    {durationToString((playlistStatus.duration ?? 0) * 1000)}
+                </Text>
             </View>
 
             <View
@@ -24,8 +76,9 @@ export default function Player() {
                 <Slider
                     style={{ transform: [{ scaleY: 3 }] }}
                     minimumValue={0}
-                    maximumValue={100}
-                    value={56}
+                    maximumValue={playlistStatus.duration || 1}
+                    value={playlistStatus.currentTime}
+                    onSlidingComplete={(value) => playlist.seekTo(value)}
                     thumbImage={thumbImage}
                     minimumTrackTintColor="#fff"
                     maximumTrackTintColor="darkgrey"
@@ -33,11 +86,24 @@ export default function Player() {
             </View>
 
             <View style={styles.controlButtons}>
-                <SkipBack color={'white'} size={36} />
-                <View style={styles.playButton}>
-                    <Pause color={'black'} size={36} />
-                </View>
-                <SkipForward color={'white'} size={36} />
+                <Pressable onPress={onPrevHandle}>
+                    <SkipBack color={'white'} size={36} />
+                </Pressable>
+                <Pressable
+                    onPress={
+                        playlistStatus.playing ? onPauseHandle : onPlayHandle
+                    }
+                    style={styles.playButton}
+                >
+                    {playlistStatus.playing ? (
+                        <Pause color={'black'} size={36} />
+                    ) : (
+                        <Play color={'black'} size={36} />
+                    )}
+                </Pressable>
+                <Pressable onPress={onNextHandle}>
+                    <SkipForward color={'white'} size={36} />
+                </Pressable>
             </View>
         </View>
     );

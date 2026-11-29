@@ -3,14 +3,27 @@ import { SkipForward } from 'lucide-react-native';
 import { Pause } from 'lucide-react-native';
 import { SkipBack } from 'lucide-react-native';
 import { Play } from 'lucide-react-native';
-import { StyleSheet, Text, View, Pressable } from 'react-native';
+import {
+    StyleSheet,
+    Text,
+    View,
+    Pressable,
+    useWindowDimensions,
+} from 'react-native';
 import { useAudioPlaylistStatus } from 'expo-audio';
+import { useRef } from 'react';
 import playlist from '../lib/playlist';
 
 const thumbImage = require('../../assets/slider-thumb.png');
 
 export default function Player() {
     const playlistStatus = useAudioPlaylistStatus(playlist);
+
+    const { width, height } = useWindowDimensions();
+
+    const coverSize = Math.min(width * 0.72, height * 0.34, 320);
+
+    const dragStartIndex = useRef(null);
 
     const currentSong =
         playlistStatus.trackCount > 0
@@ -48,6 +61,21 @@ export default function Player() {
         playlist.previous();
     };
 
+    const onSlidingStart = () => {
+        dragStartIndex.current = playlistStatus.currentIndex;
+    };
+
+    const onSlidingComplete = (value) => {
+        const startIndex = dragStartIndex.current;
+        dragStartIndex.current = null;
+
+        if (startIndex !== null && startIndex !== playlistStatus.currentIndex) {
+            return;
+        }
+
+        playlist.seekTo(value);
+    };
+
     const pad = (value) => String(value).padStart(2, '0');
 
     const durationToString = (duration) => {
@@ -59,7 +87,12 @@ export default function Player() {
 
     return (
         <View style={styles.container}>
-            <View style={styles.cover} />
+            <View
+                style={[
+                    styles.cover,
+                    { width: coverSize, height: coverSize },
+                ]}
+            />
 
             <View style={styles.songInfo}>
                 <Text style={styles.songName}>
@@ -78,7 +111,8 @@ export default function Player() {
                     minimumValue={0}
                     maximumValue={playlistStatus.duration || 1}
                     value={playlistStatus.currentTime}
-                    onSlidingComplete={(value) => playlist.seekTo(value)}
+                    onSlidingStart={onSlidingStart}
+                    onSlidingComplete={onSlidingComplete}
                     thumbImage={thumbImage}
                     minimumTrackTintColor="#fff"
                     maximumTrackTintColor="darkgrey"
@@ -114,20 +148,19 @@ const styles = StyleSheet.create({
         backgroundColor: '#000',
         flex: 1,
         alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 24,
     },
     cover: {
         backgroundColor: 'darkgrey',
-        width: 280,
-        height: 280,
         borderRadius: 24,
-        marginTop: '40%',
     },
     controlButtons: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-evenly',
         width: '100%',
-        marginTop: 80,
+        marginTop: 40,
     },
     playButton: {
         backgroundColor: 'white',
@@ -138,7 +171,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         width: '100%',
         paddingHorizontal: 36,
-        marginTop: 86,
+        marginTop: 32,
     },
     songDuration: {
         marginLeft: 'auto',
@@ -149,6 +182,7 @@ const styles = StyleSheet.create({
     songName: {
         color: 'white',
         fontSize: 20,
-        width: '80%',
+        flex: 1,
+        marginRight: 12,
     },
 });

@@ -137,7 +137,7 @@ export default function App() {
         );
 
         const hours = Math.floor(totalDuration / 1000 / 60 / 60);
-        const minutes = Math.floor(totalDuration / 1000 / 60);
+        const minutes = Math.floor(totalDuration / 1000 / 60) % 60;
 
         return (hours !== 0 ? hours + 'h ' : '') + minutes + 'm';
     };
